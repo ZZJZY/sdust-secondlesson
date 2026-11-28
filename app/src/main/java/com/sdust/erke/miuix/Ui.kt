@@ -62,7 +62,6 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -181,12 +180,12 @@ fun DropdownFilterChip(
             )
             Spacer(Modifier.width(3.dp))
             Icon(
-                imageVector = MiuixIcons.ExpandMore,
+                imageVector = MiuixIcons.ChevronForward,
                 contentDescription = null,
                 tint = if (expanded) scheme.onPrimary else scheme.onSurfaceVariantSummary,
                 modifier = Modifier
                     .size(14.dp)
-                    .rotate(if (expanded) 180f else 0f),
+                    .rotate(if (expanded) 270f else 90f),
             )
         }
         if (expanded) {

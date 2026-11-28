@@ -140,6 +140,7 @@ class MainActivity : BaseActivity() {
         var fClass by remember { mutableStateOf<Set<String>>(emptySet()) }
         var fStatus by remember { mutableStateOf<Set<Int>>(emptySet()) }
         var fOrg by remember { mutableStateOf<Set<String>>(emptySet()) }
+        var fHours by remember { mutableStateOf<Set<String>>(emptySet()) }
         var sort by remember { mutableIntStateOf(0) }
         var timeFilter by remember { mutableIntStateOf(0) }
 
@@ -422,11 +423,17 @@ class MainActivity : BaseActivity() {
             onDispose { activity.lifecycle.removeObserver(observer) }
         }
 
-        val filtered = remember(allActivities, keyword, fClass, fStatus, fOrg, sort, timeFilter) {
-            filterActivities(allActivities, keyword, fClass, fStatus, fOrg, sort, timeFilter)
+        val filtered = remember(allActivities, keyword, fClass, fStatus, fOrg, fHours, sort, timeFilter) {
+            filterActivities(allActivities, keyword, fClass, fStatus, fOrg, fHours, sort, timeFilter)
         }
         val classOptions = remember(allActivities) { allActivities.distinctOf("classifyName") }
         val orgOptions = remember(allActivities) { allActivities.distinctOf("organizationName") }
+        val hourOptions = remember(allActivities) {
+            allActivities.map { it.optString("hours").trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .sortedBy { it.toDoubleOrNull() ?: Double.MAX_VALUE }
+        }
 
         Scaffold(
             topBar = {
@@ -528,6 +535,12 @@ class MainActivity : BaseActivity() {
                                     fOrg = if (checked) fOrg + name else fOrg - name
                                 },
                                 onClearOrgs = { fOrg = emptySet() },
+                                hourOptions = hourOptions,
+                                selectedHours = fHours,
+                                onToggleHour = { h, checked ->
+                                    fHours = if (checked) fHours + h else fHours - h
+                                },
+                                onClearHours = { fHours = emptySet() },
                                 sort = sort,
                                 onSortChange = { sort = it },
                                 time = timeFilter,
@@ -537,6 +550,7 @@ class MainActivity : BaseActivity() {
                                     fClass = emptySet()
                                     fStatus = emptySet()
                                     fOrg = emptySet()
+                                    fHours = emptySet()
                                     sort = 0
                                     timeFilter = 0
                                 },
@@ -972,6 +986,10 @@ private fun ActivityPlazaTab(
     selectedOrgs: Set<String>,
     onToggleOrg: (String, Boolean) -> Unit,
     onClearOrgs: () -> Unit,
+    hourOptions: List<String>,
+    selectedHours: Set<String>,
+    onToggleHour: (String, Boolean) -> Unit,
+    onClearHours: () -> Unit,
     sort: Int,
     onSortChange: (Int) -> Unit,
     time: Int,
@@ -1007,21 +1025,20 @@ private fun ActivityPlazaTab(
                     if (classOptions.isEmpty()) {
                         EmptyHint("暂无可筛选的种类")
                     } else {
+                        CheckOption(
+                            text = "全部",
+                            checked = selectedClasses.isEmpty(),
+                            onToggle = {
+                                onClearClasses()
+                                openFilter = null
+                            },
+                        )
                         classOptions.forEach { option ->
                             CheckOption(
                                 text = option,
                                 checked = selectedClasses.contains(option),
                                 onToggle = { onToggleClass(option, !selectedClasses.contains(option)) },
                             )
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            TextButton(text = "清空", onClick = { onClearClasses() })
-                            TextButton(text = "确定", onClick = { openFilter = null })
                         }
                     }
                 }
@@ -1033,6 +1050,14 @@ private fun ActivityPlazaTab(
                     if (orgOptions.isEmpty()) {
                         EmptyHint("暂无可筛选的学院/组织")
                     } else {
+                        CheckOption(
+                            text = "全部",
+                            checked = selectedOrgs.isEmpty(),
+                            onToggle = {
+                                onClearOrgs()
+                                openFilter = null
+                            },
+                        )
                         orgOptions.forEach { option ->
                             CheckOption(
                                 text = option,
@@ -1040,14 +1065,30 @@ private fun ActivityPlazaTab(
                                 onToggle = { onToggleOrg(option, !selectedOrgs.contains(option)) },
                             )
                         }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 6.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            TextButton(text = "清空", onClick = { onClearOrgs() })
-                            TextButton(text = "确定", onClick = { openFilter = null })
+                    }
+                }
+                DropdownFilterChip(
+                    label = if (selectedHours.isEmpty()) "学时" else "学时·${selectedHours.size}",
+                    expanded = openFilter == "hours",
+                    onExpandedChange = { openFilter = if (it) "hours" else null },
+                ) {
+                    if (hourOptions.isEmpty()) {
+                        EmptyHint("暂无可筛选的学时")
+                    } else {
+                        CheckOption(
+                            text = "全部",
+                            checked = selectedHours.isEmpty(),
+                            onToggle = {
+                                onClearHours()
+                                openFilter = null
+                            },
+                        )
+                        hourOptions.forEach { hour ->
+                            CheckOption(
+                                text = "$hour 学时",
+                                checked = selectedHours.contains(hour),
+                                onToggle = { onToggleHour(hour, !selectedHours.contains(hour)) },
+                            )
                         }
                     }
                 }
@@ -1344,6 +1385,7 @@ private fun filterActivities(
     classes: Set<String>,
     statuses: Set<Int>,
     orgs: Set<String>,
+    hours: Set<String>,
     sort: Int,
     time: Int,
 ): List<JSONObject> {
@@ -1355,6 +1397,7 @@ private fun filterActivities(
         if (classes.isNotEmpty() && !classes.contains(o.optString("classifyName"))) continue
         if (statuses.isNotEmpty() && !statuses.contains(o.optInt("activityStatus"))) continue
         if (orgs.isNotEmpty() && !orgs.contains(o.optString("organizationName"))) continue
+        if (hours.isNotEmpty() && !hours.contains(o.optString("hours").trim())) continue
         if (time > 0) {
             val rg = timeRange(time)
             val st = o.optLong("startTime")

@@ -7,6 +7,7 @@ import android.content.SharedPreferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.CalendarContract
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -61,10 +63,13 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.io.FileOutputStream
@@ -235,6 +240,9 @@ class ActivityDetailActivity : BaseActivity() {
 
         BackHandler { finish() }
 
+        val glassSupported = remember { Build.VERSION.SDK_INT >= 33 && isRuntimeShaderSupported() }
+        val glassBackdrop = if (glassSupported) rememberLayerBackdrop() else null
+
         val d = detail
         val status = d?.optInt("status") ?: 0
         val applyStatus = d?.optInt("applyStatus") ?: 0
@@ -265,7 +273,14 @@ class ActivityDetailActivity : BaseActivity() {
             },
             containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
-            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier)
+                    .background(MiuixTheme.colorScheme.surface),
+            ) {
                 when {
                     loadError != null -> Text(
                         text = loadError ?: "",
@@ -584,8 +599,9 @@ class ActivityDetailActivity : BaseActivity() {
                 )
 
                 previewBmp.value?.let { bmp ->
-                    OverlayDialog(
+                    GlassDialog(
                         show = true,
+                        backdrop = LocalGlassBackdrop.current,
                         title = previewName.value,
                         onDismissRequest = { previewBmp.value = null },
                     ) {
@@ -605,6 +621,7 @@ class ActivityDetailActivity : BaseActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }

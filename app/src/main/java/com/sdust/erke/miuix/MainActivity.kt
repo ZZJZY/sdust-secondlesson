@@ -29,9 +29,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,7 +69,9 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassBottomSheet
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.basic.Search
 import top.yukonga.miuix.kmp.icon.extended.Community
@@ -79,7 +81,10 @@ import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
 import top.yukonga.miuix.kmp.icon.extended.Messages
 import top.yukonga.miuix.kmp.icon.extended.Settings
 import top.yukonga.miuix.kmp.icon.extended.Tasks
-import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
+import top.yukonga.miuix.kmp.icon.glass.Community
+import top.yukonga.miuix.kmp.icon.glass.Contacts
+import top.yukonga.miuix.kmp.icon.glass.Tasks
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Calendar
 
@@ -153,16 +158,11 @@ class MainActivity : BaseActivity() {
         var recordsText by remember { mutableStateOf<String?>(null) }
         var signActivity by remember { mutableIntStateOf(0) }
         var vpnOn by remember { mutableStateOf(sp.getBoolean("use_vpn", false)) }
-        var floatNav by remember { mutableStateOf(sp.getBoolean("float_nav", false)) }
-        var blurBars by remember { mutableStateOf(sp.getBoolean("blur_bars", false)) }
+        var floatNav by remember { mutableStateOf(sp.getBoolean("float_nav", true)) }
+        var blurBars by remember { mutableStateOf(sp.getBoolean("blur_bars", true)) }
 
-        val useBlur = floatNav && blurBars && Build.VERSION.SDK_INT >= 33
-        val backdrop = if (useBlur) rememberLayerBackdrop() else null
-        val barBlurModifier = if (backdrop != null) {
-            Modifier.textureBlur(backdrop, RoundedCornerShape(28.dp), blurRadius = 55f)
-        } else {
-            Modifier
-        }
+        val glassSupported = remember { Build.VERSION.SDK_INT >= 33 && isRuntimeShaderSupported() }
+        val glassBackdrop = if (glassSupported) rememberLayerBackdrop() else null
 
         fun toast(s: String) {
             Toast.makeText(activity, s, Toast.LENGTH_SHORT).show()
@@ -435,6 +435,7 @@ class MainActivity : BaseActivity() {
                 .sortedBy { it.toDoubleOrNull() ?: Double.MAX_VALUE }
         }
 
+        CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
         Scaffold(
             topBar = {
                 CenteredTopBar(
@@ -489,7 +490,8 @@ class MainActivity : BaseActivity() {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+                        .then(if (glassBackdrop != null) Modifier.layerBackdrop(glassBackdrop) else Modifier)
+                        .background(MiuixTheme.colorScheme.surface),
                 ) {
                     if (status.isNotEmpty()) {
                         Text(
@@ -589,23 +591,19 @@ class MainActivity : BaseActivity() {
                 }
 
                 if (floatNav) {
-                    FloatingBottomBar(
+                    GlassNavigationBar(
                         items = listOf(
-                            BottomBarItem(MiuixIcons.Tasks, "我的活动"),
-                            BottomBarItem(MiuixIcons.Community, "活动广场"),
-                            BottomBarItem(MiuixIcons.Contacts, "我的"),
+                            GlassNavigationItem(MiuixIcons.Glass.Tasks, "我的活动"),
+                            GlassNavigationItem(MiuixIcons.Glass.Community, "活动广场"),
+                            GlassNavigationItem(MiuixIcons.Glass.Contacts, "我的"),
                         ),
                         selectedIndex = tab,
                         onSelect = { setTab(it) },
+                        backdrop = if (blurBars) glassBackdrop else null,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .fillMaxWidth(),
-                        containerColor = if (useBlur) {
-                            MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
-                        } else {
-                            MiuixTheme.colorScheme.surfaceContainer
-                        },
-                        overlayModifier = barBlurModifier,
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp),
                     )
                 }
 
@@ -700,11 +698,12 @@ class MainActivity : BaseActivity() {
                 )
 
                 if (showSettings) {
-                    OverlayBottomSheet(
+                    GlassBottomSheet(
                         show = showSettings,
                         title = "设置",
+                        backdrop = LocalGlassBackdrop.current,
                         onDismissRequest = { showSettings = false },
-                    ) {
+                    ) { _ ->
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -847,6 +846,7 @@ class MainActivity : BaseActivity() {
                     }
                 }
             }
+        }
         }
     }
 }

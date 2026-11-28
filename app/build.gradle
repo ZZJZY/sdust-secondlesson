@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -13,14 +14,15 @@ if (keystorePropsFile.exists()) {
 android {
     namespace 'com.sdust.erke.miuix'
     compileSdk 37
-    buildToolsVersion '36.0.0'
+    compileSdkMinor 2
+    buildToolsVersion '37.0.0'
 
     defaultConfig {
         applicationId "com.sdust.erke.miuix"
         minSdk 24
         targetSdk 34
-        versionCode 20
-        versionName "2.0.7.2"
+        versionCode 22
+        versionName "2.2.0"
     }
 
     signingConfigs {
@@ -62,8 +64,10 @@ android {
 dependencies {
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.activity:activity-compose:1.13.0'
-    implementation 'top.yukonga.miuix.kmp:miuix-ui-android:0.9.0'
-    implementation 'top.yukonga.miuix.kmp:miuix-icons-android:0.9.0'
-    implementation 'top.yukonga.miuix.kmp:miuix-blur-android:0.9.0'
+    implementation 'top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02'
+    implementation 'top.yukonga.miuix.kmp:miuix-icons-android:0.9.5-rc02'
+    implementation 'top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc02'
+    implementation 'top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc02'
+    implementation 'top.yukonga.miuix.kmp:miuix-glass-icons-android:0.9.5-rc02'
     implementation 'com.google.zxing:core:3.5.3'
 }

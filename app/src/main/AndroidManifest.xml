@@ -68,6 +68,10 @@
             android:name=".AccountsActivity"
             android:exported="false" />
 
+        <activity
+            android:name=".ScriptsActivity"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

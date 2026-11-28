@@ -881,6 +881,14 @@ class MainActivity : BaseActivity() {
                                         activity.startActivity(Intent(activity, AccountsActivity::class.java))
                                     },
                                 )
+                                LinkRow(
+                                    title = "自定义脚本（实验性）",
+                                    summary = "添加并运行 JavaScript，可读写当前账号本地设置",
+                                    onClick = {
+                                        showSettings = false
+                                        activity.startActivity(Intent(activity, ScriptsActivity::class.java))
+                                    },
+                                )
                             }
                             LinkRow(
                                 title = "关于",

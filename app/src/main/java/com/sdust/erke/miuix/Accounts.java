@@ -115,7 +115,7 @@ public final class Accounts {
      */
     public static synchronized void applyStartupRules(Context c) {
         ensureInit(c);
-        if (ids(c).size() <= 1) setDev(c, false);
+        if (ids(c).size() <= 1 && DevScripts.count(c) == 0) setDev(c, false);
         String p = reg(c).getString(K_PRIMARY, "");
         if (!p.isEmpty() && ids(c).contains(p) && !p.equals(currentId(c))) {
             switchTo(c, p);

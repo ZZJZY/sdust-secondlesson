@@ -21,8 +21,8 @@ android {
         applicationId "com.sdust.erke.miuix"
         minSdk 24
         targetSdk 34
-        versionCode 30
-        versionName "2.4.3"
+        versionCode 31
+        versionName "2.5.0"
     }
 
     signingConfigs {
@@ -70,4 +70,5 @@ dependencies {
     implementation 'top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc02'
     implementation 'top.yukonga.miuix.kmp:miuix-glass-icons-android:0.9.5-rc02'
     implementation 'com.google.zxing:core:3.5.3'
+    implementation 'org.mozilla:rhino:1.7.15.1'
 }

@@ -11,7 +11,7 @@
 [![Miuix](https://img.shields.io/badge/Miuix-0.9.5--rc02-FF6900)](https://github.com/compose-miuix-ui/miuix)
 [![License](https://img.shields.io/github/license/ZZJZY/sdust-secondlesson?label=license)](LICENSE)
 
-[下载最新版](https://github.com/ZZJZY/sdust-secondlesson/releases/latest) · [与原版的区别](#与原版的区别) · [构建](#构建)
+[下载最新版](https://github.com/ZZJZY/sdust-secondlesson/releases/latest) · [与原版的区别](#与原版的区别) · [构建](#构建) · [自定义脚本](docs/SCRIPTS.md)
 
 </div>
 
@@ -21,7 +21,7 @@
 
 二课助手用于查询和报名山东科技大学「第二课堂」活动，并提供签到码、学时统计、活动收藏等便捷功能。
 
-本分支将界面完整重写为 **Kotlin + Jetpack Compose**，采用 **Miuix 0.9.5**（HyperOS 风格组件库）实现，包含 OS4 液态玻璃材质、悬浮玻璃底栏与玻璃对话框；网络与业务逻辑沿用上游的 Java 实现并做了针对性修复。
+本分支将界面完整重写为 **Kotlin + Jetpack Compose**，采用 **Miuix 0.9.5**（HyperOS 风格组件库）实现，包含 OS4 液态玻璃材质、悬浮玻璃底栏与玻璃对话框；网络与业务逻辑沿用上游的 Java 实现并做了针对性修复，同时加入检查更新与开发者脚本等实用工具。
 
 应用包名为 `com.sdust.erke.miuix`，可与原版二课助手同时安装。
 
@@ -49,6 +49,10 @@
 - OS4 液态玻璃：玻璃悬浮底栏、玻璃对话框、玻璃设置面板（Android 13+，可在设置中关闭）
 - 背景模糊、悬浮底栏、后台保活引导、调试与崩溃日志查看
 
+**实用工具**
+- 关于页手动检查更新：从 GitHub Release 获取最新版本，展示更新日志并下载 APK
+- 开发者选项：关于页连点版本号 7 次解锁，可启用自定义 JavaScript 脚本，详见 [docs/SCRIPTS.md](docs/SCRIPTS.md)
+
 ## 与原版的区别
 
 本项目 fork 自 [a1544676809/sdust-secondlesson](https://github.com/a1544676809/sdust-secondlesson)。
@@ -62,6 +66,8 @@
 | 业务逻辑 | Java | 保留 Java，按 Compose 结构重新组织 |
 | 构建工具链 | AGP 8.4.1 / Gradle 8 / compileSdk 34 | AGP 9.5.3 / Kotlin 2.4.21 / Gradle 9.9.3 / compileSdk 37.2 |
 | webVPN 附件 | 附件按直连地址加载，校外不可用 | 附件地址自动改写为 webVPN 路径，校外可用 |
+| 检查更新 | 无 | 关于页手动检查 GitHub Release，可查看日志并下载 |
+| 开发者工具 | 无 | 开发者选项与自定义 JavaScript 脚本 |
 | 附加功能 | — | 活动收藏、系统日历日程、调试日志、关于与开源致谢页 |
 | 发布方式 | 源码构建 | GitHub Release 提供签名 APK |
 
@@ -118,6 +124,7 @@ keyPassword=你的key密码
 - Kotlin 2.4.21、Jetpack Compose（Compose Multiplatform 1.13.0-rc01）
 - Miuix 0.9.5-rc02：UI 组件、图标、Blur 与 Glass 材质
 - ZXing：签到二维码生成
+- Rhino：开发者选项中的 JavaScript 脚本引擎
 - AGP 9.5.3、Gradle 9.9.3、compileSdk 37.2、minSdk 24
 
 ## 开源致谢
@@ -129,6 +136,7 @@ keyPassword=你的key密码
 - [AndroidX](https://developer.android.com/jetpack/androidx) — Apache-2.0
 - [Kotlin / kotlinx.coroutines](https://kotlinlang.org) — Apache-2.0
 - [ZXing](https://github.com/zxing/zxing) — Apache-2.0
+- [Rhino](https://github.com/mozilla/rhino) — MPL-2.0
 
 完整的致谢列表也可以在应用内「设置 → 关于 → 开放源代码致谢」查看。
 

@@ -1,0 +1,276 @@
+package com.sdust.erke.miuix
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.PackageInfoCompat
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+private const val UPSTREAM_REPO = "https://github.com/a1544676809/sdust-secondlesson"
+
+private fun openExternal(activity: Activity, url: String) {
+    try {
+        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+    } catch (_: Exception) {
+        Toast.makeText(activity, "无法打开链接", Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** 关于页：版本信息、上游开源项目与致谢入口。 */
+class AboutActivity : BaseActivity() {
+    private var accent = DEFAULT_ACCENT
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val sp = getSharedPreferences("erke", MODE_PRIVATE)
+        val themeMode = readThemeMode(sp)
+        accent = sp.getInt("accent", DEFAULT_ACCENT)
+        val version = try {
+            val info = packageManager.getPackageInfo(packageName, 0)
+            "v${info.versionName} (${PackageInfoCompat.getLongVersionCode(info)})"
+        } catch (_: Exception) {
+            ""
+        }
+        setContent {
+            val dark = isDarkMode(themeMode)
+            AppTheme(dark, accent) {
+                SystemBarAppearance(dark)
+                BackHandler { finish() }
+                AboutScreen(version) {
+                    startActivity(Intent(this, OssCreditsActivity::class.java))
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun AboutScreen(version: String, onOpenCredits: () -> Unit) {
+        val activity = this@AboutActivity
+        Scaffold(
+            topBar = {
+                SmallTopAppBar(
+                    title = "关于",
+                    navigationIcon = {
+                        IconButton(onClick = { finish() }) {
+                            Icon(MiuixIcons.ChevronBackward, contentDescription = "返回")
+                        }
+                    },
+                )
+            },
+            containerColor = MiuixTheme.colorScheme.surface,
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                AppCard {
+                    Text(
+                        text = "二课助手",
+                        style = MiuixTheme.textStyles.title3,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = version,
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                    Text(
+                        text = "山东科技大学第二课堂活动查询与报名工具，Miuix 材质界面分支。",
+                        style = MiuixTheme.textStyles.body2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
+
+                AppCard {
+                    Text(
+                        text = "二课助手的诞生离不开 a1544676809/sdust-secondlesson 开放源代码项目以及其他开放源代码软件。",
+                        style = MiuixTheme.textStyles.body2,
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                    LinkRow(
+                        title = "上游开放源代码项目",
+                        summary = "github.com/a1544676809/sdust-secondlesson",
+                        onClick = { openExternal(activity, UPSTREAM_REPO) },
+                    )
+                }
+
+                AppCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+                    LinkRow(
+                        title = "开放源代码致谢",
+                        summary = "本应用使用的开源项目与许可",
+                        onClick = onOpenCredits,
+                    )
+                }
+
+                Text(
+                    text = "本应用仅供学习与个人使用，与学校官方无关。",
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
+}
+
+private data class OssEntry(
+    val name: String,
+    val license: String,
+    val description: String,
+    val url: String,
+)
+
+private val OSS_ENTRIES = listOf(
+    OssEntry(
+        name = "sdust-secondlesson",
+        license = "GPL-3.0",
+        description = "二课助手原项目，接口调用方式与交互设计的重要参考。",
+        url = UPSTREAM_REPO,
+    ),
+    OssEntry(
+        name = "Miuix",
+        license = "Apache-2.0",
+        description = "HyperOS 风格的 Compose UI 组件、图标、模糊与 OS4 玻璃材质。",
+        url = "https://github.com/compose-miuix-ui/miuix",
+    ),
+    OssEntry(
+        name = "Jetpack Compose / Compose Multiplatform",
+        license = "Apache-2.0",
+        description = "声明式界面框架与运行时，本应用全部界面基于它构建。",
+        url = "https://www.jetbrains.com/compose-multiplatform/",
+    ),
+    OssEntry(
+        name = "AndroidX",
+        license = "Apache-2.0",
+        description = "Activity、Core 等 Android 官方基础库。",
+        url = "https://developer.android.com/jetpack/androidx",
+    ),
+    OssEntry(
+        name = "Kotlin / kotlinx.coroutines",
+        license = "Apache-2.0",
+        description = "开发语言与协程库，负责异步网络与界面逻辑。",
+        url = "https://kotlinlang.org",
+    ),
+    OssEntry(
+        name = "ZXing",
+        license = "Apache-2.0",
+        description = "二维码生成，用于活动签到码展示。",
+        url = "https://github.com/zxing/zxing",
+    ),
+)
+
+/** 开放源代码致谢页。 */
+class OssCreditsActivity : BaseActivity() {
+    private var accent = DEFAULT_ACCENT
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val sp = getSharedPreferences("erke", MODE_PRIVATE)
+        val themeMode = readThemeMode(sp)
+        accent = sp.getInt("accent", DEFAULT_ACCENT)
+        setContent {
+            val dark = isDarkMode(themeMode)
+            AppTheme(dark, accent) {
+                SystemBarAppearance(dark)
+                BackHandler { finish() }
+                CreditsScreen()
+            }
+        }
+    }
+
+    @Composable
+    private fun CreditsScreen() {
+        val activity = this@OssCreditsActivity
+        Scaffold(
+            topBar = {
+                SmallTopAppBar(
+                    title = "开源致谢",
+                    navigationIcon = {
+                        IconButton(onClick = { finish() }) {
+                            Icon(MiuixIcons.ChevronBackward, contentDescription = "返回")
+                        }
+                    },
+                )
+            },
+            containerColor = MiuixTheme.colorScheme.surface,
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    text = "感谢以下开放源代码项目的作者与贡献者。二课助手能够运行，离不开他们持续而慷慨的付出。",
+                    style = MiuixTheme.textStyles.body2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                )
+                OSS_ENTRIES.forEach { entry ->
+                    AppCard(onClick = { openExternal(activity, entry.url) }) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = entry.name,
+                                style = MiuixTheme.textStyles.body1,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                text = entry.license,
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.primary,
+                            )
+                        }
+                        Text(
+                            text = entry.description,
+                            style = MiuixTheme.textStyles.footnote1,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "以上项目的完整许可文本可在各自的项目主页查看。",
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+        }
+    }
+}

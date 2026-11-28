@@ -873,6 +873,14 @@ class MainActivity : BaseActivity() {
                                 },
                             )
                             LinkRow(
+                                title = "关于",
+                                summary = "版本信息、上游开源项目与致谢",
+                                onClick = {
+                                    showSettings = false
+                                    activity.startActivity(Intent(activity, AboutActivity::class.java))
+                                },
+                            )
+                            LinkRow(
                                 title = "退出登录",
                                 summary = "清除本机保存的账号与 token",
                                 onClick = {

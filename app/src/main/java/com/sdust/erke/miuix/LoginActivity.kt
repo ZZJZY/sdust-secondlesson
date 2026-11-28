@@ -360,19 +360,11 @@ class LoginActivity : BaseActivity() {
                 }
 
                 Text(
-                    text = "校外 / 手机流量访问，请先登录 webVPN",
+                    text = "校外 / 手机流量访问：请先在上方输入学号和密码。登录时如需 webVPN 会弹出提示，按提示登录即可。",
                     style = MiuixTheme.textStyles.footnote1,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 16.dp),
-                )
-                TextButton(
-                    text = "使用 webVPN 登录（校外 / 手机流量）",
-                    onClick = { startVpnLogin() },
-                    enabled = !busy,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 10.dp),
                 )
                 Text(
                     text = vpnStatus,

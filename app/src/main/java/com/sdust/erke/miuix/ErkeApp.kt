@@ -6,6 +6,7 @@ class ErkeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AppLog.init(this)
+        Accounts.applyStartupRules(this)
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {

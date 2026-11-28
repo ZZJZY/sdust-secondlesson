@@ -739,14 +739,16 @@ fun FloatingBottomBar(
 fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    if (onClick != null) {
+    if (onClick != null || onLongPress != null) {
         Card(
             modifier = modifier.fillMaxWidth(),
             insideMargin = contentPadding,
             onClick = onClick,
+            onLongPress = onLongPress,
             content = content,
         )
     } else {

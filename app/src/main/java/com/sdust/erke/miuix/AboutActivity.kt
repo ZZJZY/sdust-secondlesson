@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,6 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,6 +77,7 @@ class AboutActivity : BaseActivity() {
     @Composable
     private fun AboutScreen(version: String, onOpenCredits: () -> Unit) {
         val activity = this@AboutActivity
+        var versionTaps by remember { mutableStateOf(0) }
         Scaffold(
             topBar = {
                 SmallTopAppBar(
@@ -103,7 +109,27 @@ class AboutActivity : BaseActivity() {
                         text = version,
                         style = MiuixTheme.textStyles.footnote1,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier
+                            .padding(top = 4.dp)
+                            .clickable {
+                                if (Accounts.isDev(activity)) {
+                                    Toast.makeText(activity, "开发者选项已开启", Toast.LENGTH_SHORT).show()
+                                    return@clickable
+                                }
+                                versionTaps++
+                                val left = 7 - versionTaps
+                                when {
+                                    left <= 0 -> {
+                                        Accounts.setDev(activity, true)
+                                        Toast.makeText(activity, "开发者选项已开启", Toast.LENGTH_LONG).show()
+                                    }
+                                    versionTaps >= 4 -> Toast.makeText(
+                                        activity,
+                                        "再点 $left 次开启开发者选项",
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            },
                     )
                     Text(
                         text = "山东科技大学第二课堂活动查询与报名工具，Miuix 材质界面分支。",

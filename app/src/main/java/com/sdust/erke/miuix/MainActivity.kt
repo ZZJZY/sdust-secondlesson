@@ -872,6 +872,16 @@ class MainActivity : BaseActivity() {
                                     activity.startActivity(Intent(activity, LogViewActivity::class.java))
                                 },
                             )
+                            if (sp.getBoolean("dev_options", false)) {
+                                LinkRow(
+                                    title = "账号切换（实验性）",
+                                    summary = "多账号登录、切换与数据隔离",
+                                    onClick = {
+                                        showSettings = false
+                                        activity.startActivity(Intent(activity, AccountsActivity::class.java))
+                                    },
+                                )
+                            }
                             LinkRow(
                                 title = "关于",
                                 summary = "版本信息、上游开源项目与致谢",

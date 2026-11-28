@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,20 +47,31 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 独立登录页：本地有登录信息则自动登录，失败或未登录才展示登录表单。 */
 class LoginActivity : BaseActivity() {
+    companion object {
+        /** 添加账号时传入原账号 id，登录页显示返回键，返回时恢复该账号。 */
+        const val EXTRA_BACK_ACCOUNT = "back_account"
+    }
+
     private lateinit var sp: SharedPreferences
     private val api = Api()
+    private var backAccountId: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sp = getSharedPreferences("erke", MODE_PRIVATE)
+        backAccountId = intent.getStringExtra(EXTRA_BACK_ACCOUNT)
         api.setVpn(sp.getBoolean("use_vpn", false), sp.getString("vpn_cookie", ""))
         val themeMode = readThemeMode(sp)
         val accent = sp.getInt("accent", DEFAULT_ACCENT)
@@ -105,6 +117,19 @@ class LoginActivity : BaseActivity() {
         fun goMain() {
             AppLog.i("Login: goMain -> MainActivity")
             startActivity(Intent(this@LoginActivity, MainActivity::class.java))
+            finish()
+        }
+
+        /** 添加账号时返回：删除刚建的空账号并恢复原账号。 */
+        fun backToPreviousAccount() {
+            val target = backAccountId ?: return
+            val newId = Accounts.currentId(this@LoginActivity)
+            Accounts.switchTo(this@LoginActivity, target)
+            if (newId != target) Accounts.remove(this@LoginActivity, newId)
+            val i = Intent(this@LoginActivity, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            }
+            startActivity(i)
             finish()
         }
 
@@ -251,11 +276,14 @@ class LoginActivity : BaseActivity() {
             }
         }
 
+        if (backAccountId != null) {
+            BackHandler { backToPreviousAccount() }
+        }
         Scaffold(containerColor = MiuixTheme.colorScheme.background) { padding ->
+            Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -360,6 +388,17 @@ class LoginActivity : BaseActivity() {
                     },
                     modifier = Modifier.padding(top = 4.dp),
                 )
+            }
+            if (backAccountId != null) {
+                IconButton(
+                    onClick = { backToPreviousAccount() },
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp),
+                ) {
+                    Icon(MiuixIcons.ChevronBackward, contentDescription = "返回原账号")
+                }
+            }
             }
 
             ConfirmDialog(

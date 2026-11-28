@@ -66,9 +66,27 @@ private data class UpdateInfo(
     val htmlUrl: String,
 )
 
+private const val GH_PROXY_PREFIX = "https://gh-proxy.com/"
+private const val RELEASE_API_PATH = "repos/ZZJZY/sdust-secondlesson/releases/latest"
+
 private fun fetchLatestRelease(): UpdateInfo {
-    val conn = URL("https://api.github.com/repos/ZZJZY/sdust-secondlesson/releases/latest")
-        .openConnection() as HttpURLConnection
+    val endpoints = listOf(
+        "https://api.github.com/$RELEASE_API_PATH" to false,
+        GH_PROXY_PREFIX + "https://api.github.com/$RELEASE_API_PATH" to true,
+    )
+    var lastError: Exception? = null
+    for ((url, viaMirror) in endpoints) {
+        try {
+            return fetchReleaseFrom(url, viaMirror)
+        } catch (e: Exception) {
+            lastError = e
+        }
+    }
+    throw lastError ?: java.io.IOException("无法连接 GitHub，直连与镜像均失败")
+}
+
+private fun fetchReleaseFrom(url: String, viaMirror: Boolean): UpdateInfo {
+    val conn = URL(url).openConnection() as HttpURLConnection
     conn.connectTimeout = 15000
     conn.readTimeout = 20000
     conn.setRequestProperty("Accept", "application/vnd.github+json")
@@ -91,6 +109,7 @@ private fun fetchLatestRelease(): UpdateInfo {
                 }
             }
         }
+        if (viaMirror && apk.isNotEmpty()) apk = GH_PROXY_PREFIX + apk
         return UpdateInfo(
             tag = tag,
             name = j.optString("name").ifBlank { tag },

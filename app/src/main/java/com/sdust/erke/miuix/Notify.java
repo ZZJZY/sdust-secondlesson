@@ -1,4 +1,4 @@
-package com.sdust.erke;
+package com.sdust.erke.miuix;
 
 import android.app.Notification;
 import android.app.NotificationChannel;

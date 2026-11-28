@@ -1,5 +1,6 @@
 plugins {
     id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
 
 // 读取本地签名配置（keystore.properties 不入库；仅本地用于签名 release）
@@ -10,15 +11,16 @@ if (keystorePropsFile.exists()) {
 }
 
 android {
-    namespace 'com.sdust.erke'
-    compileSdk 34
+    namespace 'com.sdust.erke.miuix'
+    compileSdk 37
+    buildToolsVersion '36.0.0'
 
     defaultConfig {
-        applicationId "com.sdust.erke"
+        applicationId "com.sdust.erke.miuix"
         minSdk 24
         targetSdk 34
-        versionCode 8
-        versionName "1.0.7"
+        versionCode 15
+        versionName "2.0.5"
     }
 
     signingConfigs {
@@ -37,6 +39,16 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    buildFeatures {
+        compose true
+    }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
@@ -48,6 +60,10 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.activity:activity-compose:1.13.0'
+    implementation 'top.yukonga.miuix.kmp:miuix-ui-android:0.9.0'
+    implementation 'top.yukonga.miuix.kmp:miuix-icons-android:0.9.0'
+    implementation 'top.yukonga.miuix.kmp:miuix-blur-android:0.9.0'
+    implementation 'com.google.zxing:core:3.5.3'
 }

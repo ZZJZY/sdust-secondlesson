@@ -125,6 +125,15 @@ fun fmt(ms: Long): String =
 fun fmtFull(ms: Long): String =
     if (ms <= 0) "-" else SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(Date(ms))
 
+/** 服务器时间字段可能是毫秒/秒时间戳或已格式化字符串，统一转成「yyyy-MM-dd HH:mm」。 */
+fun fmtTs(raw: String?): String {
+    val s = raw?.trim().orEmpty()
+    if (s.isEmpty() || s == "null" || s == "undefined") return "-"
+    val v = s.toLongOrNull() ?: return s
+    val ms = if (v in 1 until 100_000_000_000L) v * 1000 else v
+    return fmtFull(ms)
+}
+
 fun fmtNum(d: Double): String =
     if (Math.abs(d - Math.round(d)) < 1e-9) Math.round(d).toString()
     else (Math.round(d * 100) / 100.0).toString()

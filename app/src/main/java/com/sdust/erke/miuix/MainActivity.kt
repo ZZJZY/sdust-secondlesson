@@ -303,7 +303,7 @@ class MainActivity : BaseActivity() {
                     val sb = StringBuilder()
                     for (i in 0 until arr.length()) {
                         val r = arr.optJSONObject(i) ?: continue
-                        val t = r.optString("signTime", r.optString("createTime", r.optString("time", "")))
+                        val t = fmtTs(r.optString("signTime", r.optString("createTime", r.optString("time", ""))))
                         sb.append("• ").append(t).append('\n')
                     }
                     recordsText = if (sb.isEmpty()) "暂无签到/签退记录" else sb.toString()

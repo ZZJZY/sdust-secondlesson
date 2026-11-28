@@ -284,18 +284,14 @@ class ActivityDetailActivity : BaseActivity() {
                     ) {
                         item {
                             AppCard(modifier = Modifier.fillMaxWidth()) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = d.optString("name", fallbackName),
-                                        style = MiuixTheme.textStyles.title3,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    TextButton(
-                                        text = if (favSaved) "★ 已收藏" else "☆ 收藏",
-                                        onClick = { toggleFavorite() },
-                                    )
-                                }
+                                Text(
+                                    text = d.optString("name", fallbackName),
+                                    style = MiuixTheme.textStyles.title3,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                                 Row(
                                     modifier = Modifier.padding(top = 8.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -311,22 +307,42 @@ class ActivityDetailActivity : BaseActivity() {
                                         )
                                     }
                                 }
-                                countdown?.let {
-                                    Text(
-                                        text = it,
-                                        style = MiuixTheme.textStyles.body1,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (countdownActive) MiuixTheme.colorScheme.primary
-                                        else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = 8.dp)
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .background(
-                                                if (countdownActive) MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                                else MiuixTheme.colorScheme.secondaryContainer
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        countdown?.let {
+                                            Text(
+                                                text = it,
+                                                style = MiuixTheme.textStyles.body1,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (countdownActive) MiuixTheme.colorScheme.primary
+                                                else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
+                                                    minFontSize = 10.sp,
+                                                    maxFontSize = 17.sp,
+                                                    stepSize = 1.sp,
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(
+                                                        if (countdownActive) MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                                        else MiuixTheme.colorScheme.secondaryContainer
+                                                    )
+                                                    .padding(horizontal = 12.dp, vertical = 9.dp),
                                             )
-                                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                                        }
+                                    }
+                                    TextButton(
+                                        text = if (favSaved) "★ 已收藏" else "☆ 收藏",
+                                        onClick = { toggleFavorite() },
                                     )
                                 }
                                 DetailLine("举办单位：", d.optString("organizationName"))

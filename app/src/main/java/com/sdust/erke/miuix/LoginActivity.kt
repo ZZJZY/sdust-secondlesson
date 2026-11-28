@@ -62,12 +62,11 @@ class LoginActivity : BaseActivity() {
         sp = getSharedPreferences("erke", MODE_PRIVATE)
         api.setVpn(sp.getBoolean("use_vpn", false), sp.getString("vpn_cookie", ""))
         val themeMode = readThemeMode(sp)
-        val monet = readMonet(sp)
         val accent = sp.getInt("accent", DEFAULT_ACCENT)
         AppLog.i("Login.onCreate: tokenPresent=${(sp.getString("token", "") ?: "").isNotEmpty()}")
         setContent {
             val dark = isDarkMode(themeMode)
-            AppTheme(dark, accent, monet) {
+            AppTheme(dark, accent) {
                 SystemBarAppearance(dark)
                 LoginScreen()
             }

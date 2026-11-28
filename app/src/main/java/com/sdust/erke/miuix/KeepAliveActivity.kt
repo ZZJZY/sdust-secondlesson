@@ -56,11 +56,10 @@ class KeepAliveActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         val sp = getSharedPreferences("erke", MODE_PRIVATE)
         val themeMode = readThemeMode(sp)
-        val monet = readMonet(sp)
         accent = sp.getInt("accent", DEFAULT_ACCENT)
         setContent {
             val dark = isDarkMode(themeMode)
-            AppTheme(dark, accent, monet) {
+            AppTheme(dark, accent) {
                 SystemBarAppearance(dark)
                 KeepAliveScreen()
             }

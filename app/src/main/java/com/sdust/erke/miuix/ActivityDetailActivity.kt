@@ -91,11 +91,10 @@ class ActivityDetailActivity : BaseActivity() {
         id = intent.getIntExtra("id", 0)
         fallbackName = intent.getStringExtra("name") ?: ""
         val themeMode = readThemeMode(sp)
-        val monet = readMonet(sp)
         val accent = sp.getInt("accent", DEFAULT_ACCENT)
         setContent {
             val dark = isDarkMode(themeMode)
-            AppTheme(dark, accent, monet) {
+            AppTheme(dark, accent) {
                 SystemBarAppearance(dark)
                 DetailScreen()
             }

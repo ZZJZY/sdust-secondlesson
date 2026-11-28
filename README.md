@@ -6,12 +6,13 @@
 使用 Jetpack Compose + Miuix 全面重构的界面分支
 
 [![Release](https://img.shields.io/github/v/release/ZZJZY/sdust-secondlesson?label=release&color=0B8F6A)](https://github.com/ZZJZY/sdust-secondlesson/releases/latest)
+[![Stars](https://img.shields.io/github/stars/ZZJZY/sdust-secondlesson?label=stars&color=0B8F6A)](https://github.com/ZZJZY/sdust-secondlesson/stargazers)
 [![Android](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Miuix](https://img.shields.io/badge/Miuix-0.9.5--rc02-FF6900)](https://github.com/compose-miuix-ui/miuix)
 [![License](https://img.shields.io/github/license/ZZJZY/sdust-secondlesson?label=license)](LICENSE)
 
-[下载最新版](https://github.com/ZZJZY/sdust-secondlesson/releases/latest) · [与原版的区别](#与原版的区别) · [构建](#构建) · [自定义脚本](docs/SCRIPTS.md)
+[下载最新版](https://github.com/ZZJZY/sdust-secondlesson/releases/latest) · [给它点个 Star](https://github.com/ZZJZY/sdust-secondlesson/stargazers) · [与原版的区别](#与原版的区别) · [构建](#构建) · [自定义脚本](docs/SCRIPTS.md)
 
 </div>
 
@@ -139,6 +140,12 @@ keyPassword=你的key密码
 - [Rhino](https://github.com/mozilla/rhino) — MPL-2.0
 
 完整的致谢列表也可以在应用内「设置 → 关于 → 开放源代码致谢」查看。
+
+## 支持项目
+
+如果二课助手对你有帮助，欢迎在 [GitHub](https://github.com/ZZJZY/sdust-secondlesson/stargazers) 点一个 **Star**，让更多同学发现它，也是持续维护的动力。
+
+遇到问题或有改进想法，可以在 [Issues](https://github.com/ZZJZY/sdust-secondlesson/issues) 反馈，也欢迎提交 Pull Request。
 
 ## 许可证
 

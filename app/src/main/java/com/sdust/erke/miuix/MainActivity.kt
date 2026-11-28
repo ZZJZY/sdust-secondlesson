@@ -52,6 +52,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -252,6 +254,29 @@ class MainActivity : BaseActivity() {
             loadFavorites()
             scope.launch {
                 try {
+                    // 收藏活动也重新拉取详情（状态/名额/时间），单个失败不影响其他刷新
+                    val favIds = Favorites.list(activity).let { arr ->
+                        (0 until arr.length()).mapNotNull { i ->
+                            arr.optJSONObject(i)?.optInt("id")?.takeIf { it > 0 }
+                        }
+                    }
+                    if (favIds.isNotEmpty()) {
+                        val details = favIds.map { fid ->
+                            async(Dispatchers.IO) {
+                                fid to try {
+                                    api.detail(fid)
+                                } catch (_: Exception) {
+                                    null
+                                }
+                            }
+                        }.awaitAll()
+                        details.forEach { (fid, d) ->
+                            if (d != null) Favorites.refreshIfSaved(activity, d, fid)
+                        }
+                        loadFavorites()
+                        AppLog.i("Main.refreshProfile: favorites=${favIds.size}")
+                    }
+
                     val info = withContext(Dispatchers.IO) { api.myInfo() }
                     val cats = withContext(Dispatchers.IO) { api.achievementByClassify() }
                     profile = info.optJSONObject("data")

@@ -18,10 +18,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -103,12 +107,15 @@ class MainActivity : BaseActivity() {
         setContent {
             var themeMode by remember { mutableStateOf(readThemeMode(sp)) }
             var accent by remember { mutableIntStateOf(sp.getInt("accent", DEFAULT_ACCENT)) }
+            var monet by remember { mutableStateOf(readMonet(sp)) }
             val dark = isDarkMode(themeMode)
-            AppTheme(dark, accent) {
+            AppTheme(dark, accent, monet) {
                 SystemBarAppearance(dark)
                 MainScreen(
                     themeMode = themeMode,
                     onThemeModeChange = { themeMode = it },
+                    monet = monet,
+                    onMonetChange = { monet = it },
                     accent = accent,
                     onAccentChange = { accent = it },
                 )
@@ -120,6 +127,8 @@ class MainActivity : BaseActivity() {
     private fun MainScreen(
         themeMode: String,
         onThemeModeChange: (String) -> Unit,
+        monet: Boolean,
+        onMonetChange: (Boolean) -> Unit,
         accent: Int,
         onAccentChange: (Int) -> Unit,
     ) {
@@ -162,6 +171,8 @@ class MainActivity : BaseActivity() {
         } else {
             Modifier
         }
+        val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val listBottomInset = if (floatNav) 92.dp + navBottom else 0.dp
 
         fun toast(s: String) {
             Toast.makeText(activity, s, Toast.LENGTH_SHORT).show()
@@ -497,7 +508,7 @@ class MainActivity : BaseActivity() {
                             0 -> MyActivitiesTab(
                                 list = myList,
                                 details = myDetails,
-                                bottomInset = if (floatNav) 92.dp else 0.dp,
+                                bottomInset = listBottomInset,
                                 onRefresh = { refreshMy() },
                                 onOpen = { id, name ->
                                     activity.startActivity(Intent(activity, ActivityDetailActivity::class.java).apply {
@@ -512,7 +523,7 @@ class MainActivity : BaseActivity() {
                             1 -> ActivityPlazaTab(
                                 filtered = filtered,
                                 total = allActivities.size,
-                                bottomInset = if (floatNav) 92.dp else 0.dp,
+                                bottomInset = listBottomInset,
                                 keyword = keyword,
                                 onKeyword = { keyword = it },
                                 onRefresh = { refreshActivities() },
@@ -556,7 +567,7 @@ class MainActivity : BaseActivity() {
                                 profile = profile,
                                 categories = categories,
                                 favorites = favorites,
-                                bottomInset = if (floatNav) 92.dp else 0.dp,
+                                bottomInset = listBottomInset,
                                 onRefresh = { refreshProfile() },
                                 onOpen = { id, name ->
                                     activity.startActivity(Intent(activity, ActivityDetailActivity::class.java).apply {
@@ -585,7 +596,8 @@ class MainActivity : BaseActivity() {
                         onSelect = { setTab(it) },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .navigationBarsPadding(),
                         containerColor = if (useBlur) {
                             MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
                         } else {
@@ -704,6 +716,26 @@ class MainActivity : BaseActivity() {
                                 summary = themeModeLabel(themeMode),
                                 onClick = { showThemeMode = true },
                             )
+                            SwitchRow(
+                                title = "系统动态取色（Monet）",
+                                checked = monet,
+                                onCheckedChange = { on ->
+                                    if (on && Build.VERSION.SDK_INT < 31) {
+                                        toast("当前系统不支持 Monet 取色（需 Android 12+）")
+                                    } else {
+                                        AppLog.i("Settings.monet=$on")
+                                        sp.edit().putBoolean("monet", on).apply()
+                                        onMonetChange(on)
+                                    }
+                                },
+                            )
+                            if (monet) {
+                                Text(
+                                    text = "Monet 已开启：主题色由系统壁纸决定，下面的主题色选择暂不生效。",
+                                    style = MiuixTheme.textStyles.footnote2,
+                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
                             Text(
                                 text = "主题色",
                                 style = MiuixTheme.textStyles.body1,

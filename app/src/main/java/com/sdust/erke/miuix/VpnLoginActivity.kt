@@ -66,12 +66,13 @@ class VpnLoginActivity : BaseActivity() {
         sp = getSharedPreferences("erke", MODE_PRIVATE)
         silent = intent.getBooleanExtra(EXTRA_SILENT, false)
         val themeMode = readThemeMode(sp)
+        val monet = readMonet(sp)
         accent = sp.getInt("accent", DEFAULT_ACCENT)
         AppLog.i("VpnLogin.onCreate silent=$silent")
         if (!silent) statusState.value = "请在下方登录学校统一身份认证，登录成功会自动完成。"
         setContent {
             val dark = isDarkMode(themeMode)
-            AppTheme(dark, accent) {
+            AppTheme(dark, accent, monet) {
                 SystemBarAppearance(dark)
                 VpnScreen()
             }

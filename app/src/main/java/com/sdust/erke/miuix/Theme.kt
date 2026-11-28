@@ -2,6 +2,7 @@ package com.sdust.erke.miuix
 
 import android.app.Activity
 import android.content.SharedPreferences
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -9,7 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 import top.yukonga.miuix.kmp.theme.darkColorScheme
 import top.yukonga.miuix.kmp.theme.lightColorScheme
 import java.text.SimpleDateFormat
@@ -25,6 +28,9 @@ const val THEME_MODE_DARK = "dark"
 
 fun readThemeMode(sp: SharedPreferences): String =
     sp.getString("theme_mode", THEME_MODE_SYSTEM) ?: THEME_MODE_SYSTEM
+
+fun readMonet(sp: SharedPreferences): Boolean =
+    sp.getBoolean("monet", false) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 fun themeModeLabel(mode: String): String = when (mode) {
     THEME_MODE_LIGHT -> "浅色"
@@ -59,37 +65,53 @@ val ACCENT_OPTIONS = listOf(
 )
 
 @Composable
-fun AppTheme(dark: Boolean, accent: Int, content: @Composable () -> Unit) {
-    val colors = remember(dark, accent) {
-        AppLog.i("Theme: dark=$dark accent=#${Integer.toHexString(accent)}")
-        val a = Color(accent)
-        if (dark) {
-            darkColorScheme(
-                primary = a,
-                primaryVariant = a,
-                primaryContainer = a,
-                onPrimaryContainer = Color.White,
-                tertiaryContainer = a.copy(alpha = 0.20f),
-                onTertiaryContainer = a,
-                disabledPrimary = a.copy(alpha = 0.35f),
-                disabledPrimaryButton = a.copy(alpha = 0.35f),
-                sliderKeyPointForeground = a,
-            )
-        } else {
-            lightColorScheme(
-                primary = a,
-                primaryVariant = a,
-                primaryContainer = a,
-                onPrimaryContainer = Color.White,
-                tertiaryContainer = a.copy(alpha = 0.12f),
-                onTertiaryContainer = a,
-                disabledPrimary = a.copy(alpha = 0.35f),
-                disabledPrimaryButton = a.copy(alpha = 0.35f),
-                sliderKeyPointForeground = a,
+fun AppTheme(
+    dark: Boolean,
+    accent: Int,
+    monet: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    if (monet && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val controller = remember(dark) {
+            AppLog.i("Theme: Monet dark=$dark")
+            ThemeController(
+                colorSchemeMode = if (dark) ColorSchemeMode.MonetDark else ColorSchemeMode.MonetLight,
+                keyColor = null,
             )
         }
+        MiuixTheme(controller = controller, content = content)
+    } else {
+        val colors = remember(dark, accent) {
+            AppLog.i("Theme: accent=#${Integer.toHexString(accent)} dark=$dark")
+            val a = Color(accent)
+            if (dark) {
+                darkColorScheme(
+                    primary = a,
+                    primaryVariant = a,
+                    primaryContainer = a,
+                    onPrimaryContainer = Color.White,
+                    tertiaryContainer = a.copy(alpha = 0.20f),
+                    onTertiaryContainer = a,
+                    disabledPrimary = a.copy(alpha = 0.35f),
+                    disabledPrimaryButton = a.copy(alpha = 0.35f),
+                    sliderKeyPointForeground = a,
+                )
+            } else {
+                lightColorScheme(
+                    primary = a,
+                    primaryVariant = a,
+                    primaryContainer = a,
+                    onPrimaryContainer = Color.White,
+                    tertiaryContainer = a.copy(alpha = 0.12f),
+                    onTertiaryContainer = a,
+                    disabledPrimary = a.copy(alpha = 0.35f),
+                    disabledPrimaryButton = a.copy(alpha = 0.35f),
+                    sliderKeyPointForeground = a,
+                )
+            }
+        }
+        MiuixTheme(colors = colors, content = content)
     }
-    MiuixTheme(colors = colors, content = content)
 }
 
 @Composable

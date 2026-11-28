@@ -378,8 +378,8 @@ class ActivityDetailActivity : BaseActivity() {
                                     modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
                                 )
                                 val actName = d.optString("name", fallbackName)
-                                ActionButtons {
-                                    TextButton(
+                                ActionButtonRow {
+                                    ActionButton(
                                         text = "抢活动日程",
                                         onClick = {
                                             addCalendarEvent(
@@ -389,8 +389,10 @@ class ActivityDetailActivity : BaseActivity() {
                                                 null,
                                             )
                                         },
+                                        modifier = Modifier.weight(1f),
                                     )
-                                    Button(
+                                    ActionButton(
+                                        text = "参加活动日程",
                                         onClick = {
                                             addCalendarEvent(
                                                 "参加\"$actName\"",
@@ -399,7 +401,9 @@ class ActivityDetailActivity : BaseActivity() {
                                                 d.optString("address"),
                                             )
                                         },
-                                    ) { Text("参加活动日程", maxLines = 1, softWrap = false) }
+                                        modifier = Modifier.weight(1f),
+                                        primary = true,
+                                    )
                                 }
                             }
                         }
@@ -451,23 +455,33 @@ class ActivityDetailActivity : BaseActivity() {
                         if (applyStatus == 2) {
                             item {
                                 AppCard(modifier = Modifier.fillMaxWidth()) {
-                                    ActionButtons {
-                                        Button(onClick = {
-                                            if (myUserId == 0) {
-                                                toast("正在获取账号信息，请稍后再试")
-                                                load()
-                                            } else {
-                                                showSign = true
-                                            }
-                                        }) { Text("出示签到码", maxLines = 1, softWrap = false) }
-                                        TextButton(text = "打卡记录", onClick = { showRecords() })
+                                    ActionButtonRow {
+                                        ActionButton(
+                                            text = "出示签到码",
+                                            onClick = {
+                                                if (myUserId == 0) {
+                                                    toast("正在获取账号信息，请稍后再试")
+                                                    load()
+                                                } else {
+                                                    showSign = true
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            primary = true,
+                                        )
+                                        ActionButton(
+                                            text = "打卡记录",
+                                            onClick = { showRecords() },
+                                            modifier = Modifier.weight(1f),
+                                        )
                                         if (status == 5) {
-                                            TextButton(
+                                            ActionButton(
                                                 text = "取消报名",
                                                 onClick = {
                                                     cancelReason = ""
                                                     showCancelConfirm = true
                                                 },
+                                                modifier = Modifier.weight(1f),
                                             )
                                         }
                                     }

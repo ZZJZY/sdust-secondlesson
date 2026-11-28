@@ -966,7 +966,9 @@ private fun MyActivityCard(
         MetaText(
             "种类：${o.optString("classifyName")}\n" +
                 "时间：${fmt(o.optLong("startTime"))} ~ ${fmt(o.optLong("endTime"))}\n" +
-                "地点：${o.optString("address")}　打卡：$phase　学时：${o.optString("hours")}"
+                "地点：${o.optString("address")}\n" +
+                "打卡：$phase\n" +
+                "学时：${o.optString("hours")}"
         )
         val signColor = when {
             signedOut || signedIn -> Color(0xFF0BBD69)
@@ -986,11 +988,11 @@ private fun MyActivityCard(
         d?.let {
             QuotaBar(it.optInt("joinMemberCount"), it.optInt("peopleLimit"))
         }
-        ActionButtons {
-            Button(onClick = { onSign(id) }) { Text("出示签到码", maxLines = 1, softWrap = false) }
-            TextButton(text = "打卡记录", onClick = { onRecords(id) })
+        ActionButtonRow {
+            ActionButton("出示签到码", { onSign(id) }, Modifier.weight(1f), primary = true)
+            ActionButton("打卡记录", { onRecords(id) }, Modifier.weight(1f))
             if (st == 5) {
-                TextButton(text = "取消报名", onClick = { onCancel(o) })
+                ActionButton("取消报名", { onCancel(o) }, Modifier.weight(1f))
             }
         }
         if (st != 5) {
@@ -1281,9 +1283,9 @@ private fun FavoriteCard(
                 "地点：${o.optString("address")}　学时：${o.optString("hours")}"
         )
         QuotaBar(o.optInt("enrollCount"), o.optInt("peopleLimit"))
-        ActionButtons {
-            Button(onClick = { onOpen(id, name) }) { Text("查看详情", maxLines = 1, softWrap = false) }
-            TextButton(text = "取消收藏", onClick = { confirm = true })
+        ActionButtonRow {
+            ActionButton("查看详情", { onOpen(id, name) }, Modifier.weight(1f), primary = true)
+            ActionButton("取消收藏", { confirm = true }, Modifier.weight(1f))
         }
     }
     ConfirmDialog(

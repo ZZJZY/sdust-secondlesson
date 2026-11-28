@@ -147,10 +147,6 @@ class MainActivity : BaseActivity() {
         var showThemeMode by remember { mutableStateOf(false) }
         var showVpnPrompt by remember { mutableStateOf(false) }
         var showKeepAlivePrompt by remember { mutableStateOf(false) }
-        var showClassFilter by remember { mutableStateOf(false) }
-        var showOrgFilter by remember { mutableStateOf(false) }
-        var showSortFilter by remember { mutableStateOf(false) }
-        var showTimeFilter by remember { mutableStateOf(false) }
         var enrollTarget by remember { mutableStateOf<JSONObject?>(null) }
         var cancelTarget by remember { mutableStateOf<JSONObject?>(null) }
         var recordsText by remember { mutableStateOf<String?>(null) }
@@ -520,20 +516,22 @@ class MainActivity : BaseActivity() {
                                 keyword = keyword,
                                 onKeyword = { keyword = it },
                                 onRefresh = { refreshActivities() },
-                                classCount = fClass.size,
-                                onClassFilter = {
-                                    if (classOptions.isEmpty()) toast("暂无可筛选的种类")
-                                    else showClassFilter = true
+                                classOptions = classOptions,
+                                selectedClasses = fClass,
+                                onToggleClass = { name, checked ->
+                                    fClass = if (checked) fClass + name else fClass - name
                                 },
-                                orgCount = fOrg.size,
-                                onOrgFilter = {
-                                    if (orgOptions.isEmpty()) toast("暂无可筛选的学院/组织")
-                                    else showOrgFilter = true
+                                onClearClasses = { fClass = emptySet() },
+                                orgOptions = orgOptions,
+                                selectedOrgs = fOrg,
+                                onToggleOrg = { name, checked ->
+                                    fOrg = if (checked) fOrg + name else fOrg - name
                                 },
+                                onClearOrgs = { fOrg = emptySet() },
                                 sort = sort,
-                                onSortFilter = { showSortFilter = true },
+                                onSortChange = { sort = it },
                                 time = timeFilter,
-                                onTimeFilter = { showTimeFilter = true },
+                                onTimeChange = { timeFilter = it },
                                 onReset = {
                                     keyword = ""
                                     fClass = emptySet()
@@ -671,54 +669,6 @@ class MainActivity : BaseActivity() {
                         onChanged = { refreshMy() },
                     )
                 }
-
-                MultiSelectDialog(
-                    show = showClassFilter,
-                    title = "按活动种类筛选",
-                    options = classOptions,
-                    selected = fClass,
-                    onToggle = { name, checked ->
-                        fClass = if (checked) fClass + name else fClass - name
-                    },
-                    onConfirm = { showClassFilter = false },
-                    onDismiss = { showClassFilter = false },
-                )
-
-                MultiSelectDialog(
-                    show = showOrgFilter,
-                    title = "按学院/组织筛选",
-                    options = orgOptions,
-                    selected = fOrg,
-                    onToggle = { name, checked ->
-                        fOrg = if (checked) fOrg + name else fOrg - name
-                    },
-                    onConfirm = { showOrgFilter = false },
-                    onDismiss = { showOrgFilter = false },
-                )
-
-                SingleSelectDialog(
-                    show = showSortFilter,
-                    title = "排序",
-                    options = listOf("综合排序", "报名人数最多", "开抢时间最近", "活动时间最近"),
-                    selectedIndex = sort,
-                    onSelect = {
-                        sort = it
-                        showSortFilter = false
-                    },
-                    onDismiss = { showSortFilter = false },
-                )
-
-                SingleSelectDialog(
-                    show = showTimeFilter,
-                    title = "时间范围（按活动开始时间）",
-                    options = listOf("全部时间", "今天", "本周", "本月"),
-                    selectedIndex = timeFilter,
-                    onSelect = {
-                        timeFilter = it
-                        showTimeFilter = false
-                    },
-                    onDismiss = { showTimeFilter = false },
-                )
 
                 SingleSelectDialog(
                     show = showThemeMode,
@@ -1014,22 +964,29 @@ private fun ActivityPlazaTab(
     keyword: String,
     onKeyword: (String) -> Unit,
     onRefresh: () -> Unit,
-    classCount: Int,
-    onClassFilter: () -> Unit,
-    orgCount: Int,
-    onOrgFilter: () -> Unit,
+    classOptions: List<String>,
+    selectedClasses: Set<String>,
+    onToggleClass: (String, Boolean) -> Unit,
+    onClearClasses: () -> Unit,
+    orgOptions: List<String>,
+    selectedOrgs: Set<String>,
+    onToggleOrg: (String, Boolean) -> Unit,
+    onClearOrgs: () -> Unit,
     sort: Int,
-    onSortFilter: () -> Unit,
+    onSortChange: (Int) -> Unit,
     time: Int,
-    onTimeFilter: () -> Unit,
+    onTimeChange: (Int) -> Unit,
     onReset: () -> Unit,
     selectedStatuses: Set<Int>,
     onToggleStatus: (Int) -> Unit,
     onOpen: (Int, String) -> Unit,
     onEnroll: (JSONObject) -> Unit,
 ) {
+    val sortOptions = listOf("综合排序", "报名人数最多", "开抢时间最近", "活动时间最近")
     val sortLabels = listOf("排序", "报名人数", "开抢时间", "活动时间")
+    val timeOptions = listOf("全部时间", "今天", "本周", "本月")
     val timeLabels = listOf("时间", "今天", "本周", "本月")
+    var openFilter by remember { mutableStateOf<String?>(null) }
     Column(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.padding(start = 14.dp, end = 14.dp)) {
             HeaderRow("活动广场", onRefresh)
@@ -1042,11 +999,86 @@ private fun ActivityPlazaTab(
                 modifier = Modifier.fillMaxWidth(),
             )
             HorizontalChips {
-                FilterChip(if (classCount == 0) "种类" else "种类·$classCount", onClick = onClassFilter)
-                FilterChip(if (orgCount == 0) "学院" else "学院·$orgCount", onClick = onOrgFilter)
-                FilterChip(if (sort == 0) "排序" else sortLabels[sort], onClick = onSortFilter)
-                FilterChip(timeLabels[time], onClick = onTimeFilter)
-                FilterChip("重置", onClick = onReset)
+                DropdownFilterChip(
+                    label = if (selectedClasses.isEmpty()) "种类" else "种类·${selectedClasses.size}",
+                    expanded = openFilter == "class",
+                    onExpandedChange = { openFilter = if (it) "class" else null },
+                ) {
+                    if (classOptions.isEmpty()) {
+                        EmptyHint("暂无可筛选的种类")
+                    } else {
+                        classOptions.forEach { option ->
+                            CheckOption(
+                                text = option,
+                                checked = selectedClasses.contains(option),
+                                onToggle = { onToggleClass(option, !selectedClasses.contains(option)) },
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            TextButton(text = "清空", onClick = { onClearClasses() })
+                            TextButton(text = "确定", onClick = { openFilter = null })
+                        }
+                    }
+                }
+                DropdownFilterChip(
+                    label = if (selectedOrgs.isEmpty()) "学院" else "学院·${selectedOrgs.size}",
+                    expanded = openFilter == "org",
+                    onExpandedChange = { openFilter = if (it) "org" else null },
+                ) {
+                    if (orgOptions.isEmpty()) {
+                        EmptyHint("暂无可筛选的学院/组织")
+                    } else {
+                        orgOptions.forEach { option ->
+                            CheckOption(
+                                text = option,
+                                checked = selectedOrgs.contains(option),
+                                onToggle = { onToggleOrg(option, !selectedOrgs.contains(option)) },
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            TextButton(text = "清空", onClick = { onClearOrgs() })
+                            TextButton(text = "确定", onClick = { openFilter = null })
+                        }
+                    }
+                }
+                DropdownFilterChip(
+                    label = if (sort == 0) "排序" else sortLabels[sort],
+                    expanded = openFilter == "sort",
+                    onExpandedChange = { openFilter = if (it) "sort" else null },
+                ) {
+                    sortOptions.forEachIndexed { index, option ->
+                        RadioOption(option, selected = sort == index) {
+                            onSortChange(index)
+                            openFilter = null
+                        }
+                    }
+                }
+                DropdownFilterChip(
+                    label = timeLabels[time],
+                    expanded = openFilter == "time",
+                    onExpandedChange = { openFilter = if (it) "time" else null },
+                ) {
+                    timeOptions.forEachIndexed { index, option ->
+                        RadioOption(option, selected = time == index) {
+                            onTimeChange(index)
+                            openFilter = null
+                        }
+                    }
+                }
+                FilterChip("重置", onClick = {
+                    onReset()
+                    openFilter = null
+                })
             }
             HorizontalChips {
                 val vals = intArrayOf(4, 5, 6, 7, 8)
@@ -1100,14 +1132,15 @@ private fun ActivityCard(
             StatusPill(statusName(st), statusColor(st))
         }
         MetaText(
-            "种类：${o.optString("classifyName")}　主办：${o.optString("organizationName")}\n" +
+            "种类：${o.optString("classifyName")}\n" +
+                "主办：${o.optString("organizationName")}\n" +
                 "学时：${o.optString("hours")}\n" +
                 "报名：${fmt(o.optLong("enrollStartTime"))} ~ ${fmt(o.optLong("enrollEndTime"))}\n" +
                 "活动：${fmt(o.optLong("startTime"))} ~ ${fmt(o.optLong("endTime"))}"
         )
         QuotaBar(o.optInt("enrollCount"), o.optInt("peopleLimit"))
-        Row(modifier = Modifier.padding(top = 10.dp)) {
-            Button(onClick = { onEnroll(o) }) { Text("立即抢") }
+        ActionButtonRow {
+            ActionButton("立即抢", { onEnroll(o) }, primary = true)
         }
     }
 }
@@ -1277,7 +1310,8 @@ private fun FavoriteCard(
             StatusPill(statusName(st), statusColor(st))
         }
         MetaText(
-            "种类：${o.optString("classifyName")}　主办：${o.optString("organizationName")}\n" +
+            "种类：${o.optString("classifyName")}\n" +
+                "主办：${o.optString("organizationName")}\n" +
                 "报名：${fmt(o.optLong("enrollStartTime"))} ~ ${fmt(o.optLong("enrollEndTime"))}\n" +
                 "活动：${fmt(o.optLong("startTime"))} ~ ${fmt(o.optLong("endTime"))}\n" +
                 "地点：${o.optString("address")}　学时：${o.optString("hours")}"

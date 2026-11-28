@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,12 +34,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -52,6 +62,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
+import top.yukonga.miuix.kmp.icon.extended.ExpandMore
 import top.yukonga.miuix.kmp.icon.extended.Ok
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -141,6 +152,118 @@ fun FilterChip(label: String, selected: Boolean = false, onClick: () -> Unit) {
             fontSize = 12.sp,
             color = if (selected) scheme.onPrimary else scheme.onSurface,
         )
+    }
+}
+
+/** 带下拉箭头的筛选 chip，点击后在下方弹出选项卡片。 */
+@Composable
+fun DropdownFilterChip(
+    label: String,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val scheme = MiuixTheme.colorScheme
+    val gapPx = with(LocalDensity.current) { 6.dp.roundToPx() }
+    Box(modifier = Modifier.padding(end = 8.dp)) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(if (expanded) scheme.primary else scheme.secondaryContainer)
+                .clickable { onExpandedChange(!expanded) }
+                .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                fontSize = 12.sp,
+                color = if (expanded) scheme.onPrimary else scheme.onSurface,
+            )
+            Spacer(Modifier.width(3.dp))
+            Icon(
+                imageVector = MiuixIcons.ExpandMore,
+                contentDescription = null,
+                tint = if (expanded) scheme.onPrimary else scheme.onSurfaceVariantSummary,
+                modifier = Modifier
+                    .size(14.dp)
+                    .rotate(if (expanded) 180f else 0f),
+            )
+        }
+        if (expanded) {
+            Popup(
+                popupPositionProvider = DropdownPopupPosition(gapPx),
+                onDismissRequest = { onExpandedChange(false) },
+                properties = PopupProperties(focusable = true),
+            ) {
+                Card(
+                    modifier = Modifier
+                        .widthIn(min = 240.dp, max = 320.dp)
+                        .shadow(12.dp, RoundedCornerShape(16.dp), clip = false),
+                    insideMargin = PaddingValues(12.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState()),
+                        content = content,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private class DropdownPopupPosition(private val gapPx: Int) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val margin = 8
+        val maxX = (windowSize.width - popupContentSize.width - margin).coerceAtLeast(margin)
+        val x = anchorBounds.left.coerceIn(margin, maxX)
+        val maxY = (windowSize.height - popupContentSize.height - margin).coerceAtLeast(margin)
+        val y = (anchorBounds.bottom + gapPx).coerceAtMost(maxY)
+        return IntOffset(x, y)
+    }
+}
+
+@Composable
+fun CheckOption(text: String, checked: Boolean, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggle)
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(
+            state = if (checked) ToggleableState.On else ToggleableState.Off,
+            onClick = onToggle,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = text,
+            style = MiuixTheme.textStyles.body2,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+fun RadioOption(text: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Spacer(Modifier.width(8.dp))
+        Text(text = text, style = MiuixTheme.textStyles.body2)
     }
 }
 

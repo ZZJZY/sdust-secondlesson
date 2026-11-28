@@ -65,7 +65,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
 import top.yukonga.miuix.kmp.icon.extended.Refresh
@@ -73,6 +72,7 @@ import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -85,12 +85,16 @@ class ActivityDetailActivity : BaseActivity() {
     private var id = 0
     private var fallbackName = ""
     private var myUserId = 0
+    private var vpnOn = false
+    private var vpnCookie = ""
     private val previewBmp = mutableStateOf<Bitmap?>(null)
     private val previewName = mutableStateOf("")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         sp = getSharedPreferences("erke", MODE_PRIVATE)
+        vpnOn = sp.getBoolean("use_vpn", false)
+        vpnCookie = sp.getString("vpn_cookie", "") ?: ""
         api.setToken(sp.getString("token", ""))
         api.setVpn(sp.getBoolean("use_vpn", false), sp.getString("vpn_cookie", ""))
         id = intent.getIntExtra("id", 0)
@@ -240,8 +244,9 @@ class ActivityDetailActivity : BaseActivity() {
 
         BackHandler { finish() }
 
+        val glassEnabled = sp.getBoolean("glass_ui", true)
         val glassSupported = remember { Build.VERSION.SDK_INT >= 33 && isRuntimeShaderSupported() }
-        val glassBackdrop = if (glassSupported) rememberLayerBackdrop() else null
+        val glassBackdrop = if (glassEnabled && glassSupported) rememberLayerBackdrop() else null
 
         val d = detail
         val status = d?.optInt("status") ?: 0
@@ -273,7 +278,10 @@ class ActivityDetailActivity : BaseActivity() {
             },
             containerColor = MiuixTheme.colorScheme.surface,
         ) { padding ->
-            CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+            CompositionLocalProvider(
+                LocalGlassBackdrop provides glassBackdrop,
+                LocalGlassEnabled provides glassEnabled,
+            ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -599,9 +607,8 @@ class ActivityDetailActivity : BaseActivity() {
                 )
 
                 previewBmp.value?.let { bmp ->
-                    GlassDialog(
+                    DialogContainer(
                         show = true,
-                        backdrop = LocalGlassBackdrop.current,
                         title = previewName.value,
                         onDismissRequest = { previewBmp.value = null },
                     ) {
@@ -672,6 +679,11 @@ class ActivityDetailActivity : BaseActivity() {
         return "https://ekta.sdust.edu.cn/$u"
     }
 
+    private fun attachmentUrl(u: String?): String {
+        val abs = absUrl(u)
+        return if (vpnOn) VpnUrls.rewrite(abs) else abs
+    }
+
     private fun extOf(name: String): String {
         val i = name.lastIndexOf('.')
         return if (i >= 0) name.substring(i + 1).lowercase(Locale.US) else ""
@@ -695,23 +707,45 @@ class ActivityDetailActivity : BaseActivity() {
     }
 
     private fun downloadToCache(url: String, nm: String): File {
-        val u = absUrl(url)
-        val c = URL(u).openConnection() as HttpURLConnection
-        c.connectTimeout = 15000
-        c.readTimeout = 60000
-        c.setRequestProperty("User-Agent", "Mozilla/5.0")
-        val tk = sp.getString("token", "") ?: ""
-        if (tk.isNotEmpty()) c.setRequestProperty("Authorization", tk)
+        var cur = attachmentUrl(url)
+        var hops = 0
         val dir = File(cacheDir, "attach")
         if (!dir.exists()) dir.mkdirs()
         val safeName = nm.replace(Regex("[\\\\/:*?\"<>|]"), "_")
         val f = File(dir, safeName)
-        c.inputStream.use { input: InputStream ->
-            FileOutputStream(f).use { out ->
-                val buf = ByteArray(8192)
-                var n: Int
-                while (input.read(buf).also { n = it } > 0) out.write(buf, 0, n)
+        while (true) {
+            val c = URL(cur).openConnection() as HttpURLConnection
+            c.connectTimeout = 15000
+            c.readTimeout = 60000
+            c.instanceFollowRedirects = false
+            c.setRequestProperty("User-Agent", "Mozilla/5.0")
+            if (vpnOn && vpnCookie.isNotEmpty() && cur.contains("webvpn.sdust.edu.cn")) {
+                c.setRequestProperty("Cookie", vpnCookie)
+                c.setRequestProperty("Referer", "https://webvpn.sdust.edu.cn/")
             }
+            val tk = sp.getString("token", "") ?: ""
+            if (tk.isNotEmpty()) c.setRequestProperty("Authorization", tk)
+            val code = c.responseCode
+            if (code in 300..399) {
+                val loc = c.getHeaderField("Location")
+                c.disconnect()
+                if (loc.isNullOrEmpty() || ++hops > 6) throw IOException("附件重定向失败（HTTP $code）")
+                cur = URL(URL(cur), loc).toString()
+                continue
+            }
+            if (code >= 400) {
+                c.disconnect()
+                throw IOException("附件加载失败：HTTP $code")
+            }
+            c.inputStream.use { input: InputStream ->
+                FileOutputStream(f).use { out ->
+                    val buf = ByteArray(8192)
+                    var n: Int
+                    while (input.read(buf).also { n = it } > 0) out.write(buf, 0, n)
+                }
+            }
+            c.disconnect()
+            break
         }
         return f
     }
@@ -751,7 +785,7 @@ class ActivityDetailActivity : BaseActivity() {
             startActivity(Intent.createChooser(i, "选择打开方式"))
         } catch (e: Exception) {
             try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(absUrl(url))))
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(attachmentUrl(url))))
             } catch (e2: Exception) {
                 Toast.makeText(this, "无法打开：${e.message}", Toast.LENGTH_SHORT).show()
             }
@@ -762,9 +796,14 @@ class ActivityDetailActivity : BaseActivity() {
         try {
             val url = a.optString("url")
             val nm = a.optString("name", "附件")
-            val req = DownloadManager.Request(Uri.parse(absUrl(url)))
+            val req = DownloadManager.Request(Uri.parse(attachmentUrl(url)))
             val safeName = nm.replace(Regex("[\\\\/:*?\"<>|]"), "_")
             req.setTitle(nm)
+            req.addRequestHeader("User-Agent", "Mozilla/5.0")
+            if (vpnOn && vpnCookie.isNotEmpty()) {
+                req.addRequestHeader("Cookie", vpnCookie)
+                req.addRequestHeader("Referer", "https://webvpn.sdust.edu.cn/")
+            }
             req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
             val dm = getSystemService(DOWNLOAD_SERVICE) as DownloadManager

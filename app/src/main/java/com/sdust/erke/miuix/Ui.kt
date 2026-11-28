@@ -1,6 +1,7 @@
 package com.sdust.erke.miuix
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -64,11 +66,15 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.ui.state.ToggleableState
 
 /** 当前页面录制的背景图层；为 null 时玻璃组件回退为不透明底色。 */
 val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
+
+/** 是否启用液态玻璃；关闭后对话框、底部面板和悬浮底栏回退到非玻璃样式。 */
+val LocalGlassEnabled = staticCompositionLocalOf { true }
 
 // ---------------- 基础展示组件 ----------------
 
@@ -384,6 +390,34 @@ fun AccentDot(color: Color, selected: Boolean, onClick: () -> Unit) {
 // ---------------- 对话框 ----------------
 
 @Composable
+internal fun DialogContainer(
+    show: Boolean,
+    title: String,
+    summary: String? = null,
+    onDismissRequest: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (LocalGlassEnabled.current) {
+        GlassDialog(
+            show = show,
+            backdrop = LocalGlassBackdrop.current,
+            title = title,
+            summary = summary,
+            onDismissRequest = onDismissRequest,
+            content = content,
+        )
+    } else {
+        OverlayDialog(
+            show = show,
+            title = title,
+            summary = summary,
+            onDismissRequest = onDismissRequest,
+            content = content,
+        )
+    }
+}
+
+@Composable
 fun ConfirmDialog(
     show: Boolean,
     title: String,
@@ -395,13 +429,7 @@ fun ConfirmDialog(
     extra: (@Composable () -> Unit)? = null,
 ) {
     if (!show) return
-    GlassDialog(
-        show = show,
-        backdrop = LocalGlassBackdrop.current,
-        title = title,
-        summary = message,
-        onDismissRequest = onDismiss,
-    ) {
+    DialogContainer(show, title, message, onDismiss) {
         extra?.invoke()
         Row(
             modifier = Modifier
@@ -420,13 +448,7 @@ fun ConfirmDialog(
 @Composable
 fun MessageDialog(show: Boolean, title: String, message: String, onDismiss: () -> Unit) {
     if (!show) return
-    GlassDialog(
-        show = show,
-        backdrop = LocalGlassBackdrop.current,
-        title = title,
-        summary = message,
-        onDismissRequest = onDismiss,
-    ) {
+    DialogContainer(show, title, message, onDismiss) {
         Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
             TextButton(text = "关闭", onClick = onDismiss, modifier = Modifier.weight(1f))
         }
@@ -474,12 +496,7 @@ fun MultiSelectDialog(
     onDismiss: () -> Unit,
 ) {
     if (!show) return
-    GlassDialog(
-        show = show,
-        backdrop = LocalGlassBackdrop.current,
-        title = title,
-        onDismissRequest = onDismiss,
-    ) {
+    DialogContainer(show, title, onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -526,12 +543,7 @@ fun SingleSelectDialog(
     onDismiss: () -> Unit,
 ) {
     if (!show) return
-    GlassDialog(
-        show = show,
-        backdrop = LocalGlassBackdrop.current,
-        title = title,
-        onDismissRequest = onDismiss,
-    ) {
+    DialogContainer(show, title, onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -662,6 +674,65 @@ fun ActionButtonRow(content: @Composable androidx.compose.foundation.layout.RowS
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
+}
+
+data class BottomBarItem(val icon: ImageVector, val label: String)
+
+/** 悬浮式底栏（Miuix 风格圆角浮动导航），可选叠加模糊背景。 */
+@Composable
+fun FloatingBottomBar(
+    items: List<BottomBarItem>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MiuixTheme.colorScheme.surfaceContainer,
+    overlayModifier: Modifier = Modifier,
+) {
+    val scheme = MiuixTheme.colorScheme
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier = modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(overlayModifier)
+                .shadow(8.dp, shape, clip = false)
+                .clip(shape)
+                .background(containerColor)
+                .border(1.dp, scheme.outline.copy(alpha = 0.35f), shape)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                items.forEachIndexed { index, item ->
+                    val selected = index == selectedIndex
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (selected) scheme.primary.copy(alpha = 0.12f) else Color.Transparent)
+                            .clickable { onSelect(index) }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.label,
+                            tint = if (selected) scheme.primary else scheme.onSurfaceVariantSummary,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            text = item.label,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            color = if (selected) scheme.primary else scheme.onSurfaceVariantSummary,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

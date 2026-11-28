@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -69,6 +70,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassBottomSheet
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
@@ -85,6 +87,7 @@ import top.yukonga.miuix.kmp.icon.glass.Community
 import top.yukonga.miuix.kmp.icon.glass.Contacts
 import top.yukonga.miuix.kmp.icon.glass.Tasks
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.util.Calendar
 
@@ -160,9 +163,16 @@ class MainActivity : BaseActivity() {
         var vpnOn by remember { mutableStateOf(sp.getBoolean("use_vpn", false)) }
         var floatNav by remember { mutableStateOf(sp.getBoolean("float_nav", true)) }
         var blurBars by remember { mutableStateOf(sp.getBoolean("blur_bars", true)) }
+        var glassUi by remember { mutableStateOf(sp.getBoolean("glass_ui", true)) }
 
-        val glassSupported = remember { Build.VERSION.SDK_INT >= 33 && isRuntimeShaderSupported() }
-        val glassBackdrop = if (glassSupported) rememberLayerBackdrop() else null
+        val glassCapable = remember { Build.VERSION.SDK_INT >= 33 && isRuntimeShaderSupported() }
+        val useBlur = !glassUi && blurBars && floatNav && Build.VERSION.SDK_INT >= 33
+        val glassBackdrop = if (glassCapable || useBlur) rememberLayerBackdrop() else null
+        val barBlurModifier = if (useBlur && glassBackdrop != null) {
+            Modifier.textureBlur(glassBackdrop, RoundedCornerShape(28.dp), blurRadius = 55f)
+        } else {
+            Modifier
+        }
 
         fun toast(s: String) {
             Toast.makeText(activity, s, Toast.LENGTH_SHORT).show()
@@ -435,7 +445,10 @@ class MainActivity : BaseActivity() {
                 .sortedBy { it.toDoubleOrNull() ?: Double.MAX_VALUE }
         }
 
-        CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides glassBackdrop,
+            LocalGlassEnabled provides glassUi,
+        ) {
         Scaffold(
             topBar = {
                 CenteredTopBar(
@@ -591,20 +604,41 @@ class MainActivity : BaseActivity() {
                 }
 
                 if (floatNav) {
-                    GlassNavigationBar(
-                        items = listOf(
-                            GlassNavigationItem(MiuixIcons.Glass.Tasks, "我的活动"),
-                            GlassNavigationItem(MiuixIcons.Glass.Community, "活动广场"),
-                            GlassNavigationItem(MiuixIcons.Glass.Contacts, "我的"),
-                        ),
-                        selectedIndex = tab,
-                        onSelect = { setTab(it) },
-                        backdrop = if (blurBars) glassBackdrop else null,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp),
-                    )
+                    if (glassUi) {
+                        GlassNavigationBar(
+                            items = listOf(
+                                GlassNavigationItem(MiuixIcons.Glass.Tasks, "我的活动"),
+                                GlassNavigationItem(MiuixIcons.Glass.Community, "活动广场"),
+                                GlassNavigationItem(MiuixIcons.Glass.Contacts, "我的"),
+                            ),
+                            selectedIndex = tab,
+                            onSelect = { setTab(it) },
+                            backdrop = if (blurBars) glassBackdrop else null,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp),
+                        )
+                    } else {
+                        FloatingBottomBar(
+                            items = listOf(
+                                BottomBarItem(MiuixIcons.Tasks, "我的活动"),
+                                BottomBarItem(MiuixIcons.Community, "活动广场"),
+                                BottomBarItem(MiuixIcons.Contacts, "我的"),
+                            ),
+                            selectedIndex = tab,
+                            onSelect = { setTab(it) },
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth(),
+                            containerColor = if (useBlur) {
+                                MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.72f)
+                            } else {
+                                MiuixTheme.colorScheme.surfaceContainer
+                            },
+                            overlayModifier = barBlurModifier,
+                        )
+                    }
                 }
 
                 // ---------------- 对话框 ----------------
@@ -698,12 +732,7 @@ class MainActivity : BaseActivity() {
                 )
 
                 if (showSettings) {
-                    GlassBottomSheet(
-                        show = showSettings,
-                        title = "设置",
-                        backdrop = LocalGlassBackdrop.current,
-                        onDismissRequest = { showSettings = false },
-                    ) { _ ->
+                    val settingsContent: @Composable () -> Unit = {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -771,8 +800,17 @@ class MainActivity : BaseActivity() {
                                     }
                                 },
                             )
+                            SwitchRow(
+                                title = "液态玻璃（OS4 玻璃效果）",
+                                checked = glassUi,
+                                onCheckedChange = { on ->
+                                    AppLog.i("Settings.glassUi=$on")
+                                    sp.edit().putBoolean("glass_ui", on).apply()
+                                    glassUi = on
+                                },
+                            )
                             Text(
-                                text = "液态玻璃需 Miuix 0.9.5，本版本未启用；模糊基于 Miuix Blur，作用于悬浮底栏。",
+                                text = "液态玻璃为 Miuix 0.9.5 的 OS4 玻璃材质（Android 13+ 生效），作用于悬浮底栏、对话框与设置面板；关闭后回到普通样式。背景模糊在关闭液态玻璃时作用于悬浮底栏。",
                                 style = MiuixTheme.textStyles.footnote2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 modifier = Modifier.padding(bottom = 4.dp),
@@ -843,6 +881,20 @@ class MainActivity : BaseActivity() {
                                 },
                             )
                         }
+                    }
+                    if (glassUi) {
+                        GlassBottomSheet(
+                            show = showSettings,
+                            title = "设置",
+                            backdrop = LocalGlassBackdrop.current,
+                            onDismissRequest = { showSettings = false },
+                        ) { _ -> settingsContent() }
+                    } else {
+                        OverlayBottomSheet(
+                            show = showSettings,
+                            title = "设置",
+                            onDismissRequest = { showSettings = false },
+                        ) { settingsContent() }
                     }
                 }
             }

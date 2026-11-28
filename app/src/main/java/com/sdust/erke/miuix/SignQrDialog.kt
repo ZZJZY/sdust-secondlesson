@@ -41,7 +41,6 @@ import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -204,9 +203,8 @@ fun SignQrDialog(
         }
     }
 
-    GlassDialog(
+    DialogContainer(
         show = true,
-        backdrop = LocalGlassBackdrop.current,
         title = "请把此二维码出示给工作人员扫描",
         onDismissRequest = onDismiss,
     ) {

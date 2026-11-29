@@ -74,6 +74,14 @@
 
 原 UI（XML）版本仍保留在 [`main-legacy`](https://github.com/ZZJZY/sdust-secondlesson/tree/main-legacy) 分支。
 
+## 修复的上游问题
+
+在保留上游业务逻辑的基础上，修复了以下从上游继承的问题：
+
+- **校外首次登录重试失败**：CAS 已有登录态时，GET 登录页会直接 302 并带上 ticket；上游只从 POST 响应取 ticket，导致先登录 webVPN 再重试时必然失败。现改为先从 302 Location 或页面中提取 ticket，再回退到账号密码登录。
+- **webVPN 下活动附件无法预览/下载**：上游附件使用直连地址，校外经 webVPN 访问时无法加载。现按网瑞达规则把附件地址改写为 webVPN 路径（AES-128-CFB 编码 host），并在预览/下载时携带 webVPN Cookie 与 Referer。
+- **打卡记录时间显示为原始时间戳**：服务器返回的秒/毫秒时间戳或格式化字符串，现统一显示为 `yyyy-MM-dd HH:mm`，不再直接显示数字。
+
 ## 下载
 
 前往 [Releases](https://github.com/ZZJZY/sdust-secondlesson/releases/latest) 下载最新 APK。

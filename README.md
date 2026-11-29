@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" width="112" alt="二课助手图标">
+
 # 二课助手 · Miuix 版
 
 山东科技大学「第二课堂」平台的第三方 Android 客户端

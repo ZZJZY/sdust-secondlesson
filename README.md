@@ -28,6 +28,19 @@
 
 应用包名为 `com.sdust.erke.miuix`，可与原版二课助手同时安装。
 
+## 3.0 预览版（COUI）
+
+`feat/coui-adaptation` 分支正在开发 3.0 版本：新增 **COUI 2.1.0（ColorOS 17 风格）**，同一个 APK 内置 Miuix 与 COUI 双界面。
+
+- 设置 → 外观与主题 → 界面风格，切换后重启生效
+- 自动模式：OPPO / realme / 一加默认 COUI，其他默认 MIUIX
+- COUI 使用 ColorOS 17 材质模糊，MIUIX 保留 OS4 液态玻璃
+- versionCode 50，同签名，可直接覆盖 2.x 安装
+
+> 3.0.0 为 **Pre-release**，COUI 组件库仍处实验阶段；日常使用建议下载 2.x 正式版。
+
+[下载 3.0.0 预览版](https://github.com/ZZJZY/sdust-secondlesson-miuix/releases/tag/v3.0.0)
+
 ## 功能
 
 **账号与网络**
@@ -86,8 +99,8 @@
 
 ## 下载
 
-前往 [Releases](https://github.com/ZZJZY/sdust-secondlesson/releases/latest) 下载最新 APK。
-
+- **2.x 正式版**：[Releases 最新版](https://github.com/ZZJZY/sdust-secondlesson-miuix/releases/latest)
+- **3.0 预览版（COUI）**：[v3.0.0](https://github.com/ZZJZY/sdust-secondlesson-miuix/releases/tag/v3.0.0)，详见上方介绍
 - 当前版本使用专用 release 签名；若曾安装 debug 签名版本，需要先卸载
 - 液态玻璃需要 Android 13+ 且支持 Runtime Shader，其他设备自动回退为普通样式
 

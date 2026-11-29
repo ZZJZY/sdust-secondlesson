@@ -21,8 +21,8 @@ android {
         applicationId "com.sdust.erke.miuix"
         minSdk 24
         targetSdk 34
-        versionCode 35
-        versionName "2.5.4"
+        versionCode 50
+        versionName "3.0.0"
     }
 
     signingConfigs {

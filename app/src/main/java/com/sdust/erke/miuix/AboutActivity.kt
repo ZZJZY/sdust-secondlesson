@@ -367,6 +367,18 @@ private val OSS_ENTRIES = listOf(
         url = "https://github.com/compose-miuix-ui/miuix",
     ),
     OssEntry(
+        name = "COUI",
+        license = "Apache-2.0",
+        description = "ColorOS 17 风格的 Compose UI 组件、图标与材质模糊。",
+        url = "https://github.com/suqi8/COUI",
+    ),
+    OssEntry(
+        name = "material-color-utilities",
+        license = "Apache-2.0",
+        description = "COUI 动态取色使用的 Material 颜色工具库。",
+        url = "https://github.com/material-foundation/material-color-utilities",
+    ),
+    OssEntry(
         name = "Jetpack Compose / Compose Multiplatform",
         license = "Apache-2.0",
         description = "声明式界面框架与运行时，本应用全部界面基于它构建。",

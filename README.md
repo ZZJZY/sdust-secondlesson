@@ -14,7 +14,7 @@
 [![Miuix](https://img.shields.io/badge/Miuix-0.9.5--rc02-FF6900)](https://github.com/compose-miuix-ui/miuix)
 [![License](https://img.shields.io/github/license/ZZJZY/sdust-secondlesson?label=license)](LICENSE)
 
-[下载最新版](https://github.com/ZZJZY/sdust-secondlesson/releases/latest) · [给它点个 Star](https://github.com/ZZJZY/sdust-secondlesson/stargazers) · [与原版的区别](#与原版的区别) · [构建](#构建) · [自定义脚本](docs/SCRIPTS.md)
+[下载最新版](https://github.com/ZZJZY/sdust-secondlesson/releases/latest) · [下载预览版](https://github.com/ZZJZY/sdust-secondlesson-miuix/releases/tag/v3.0.0) · [给它点个 Star](https://github.com/ZZJZY/sdust-secondlesson/stargazers) · [与原版的区别](#与原版的区别) · [构建](#构建) · [自定义脚本](docs/SCRIPTS.md)
 
 </div>
 
@@ -27,19 +27,6 @@
 本分支将界面完整重写为 **Kotlin + Jetpack Compose**，采用 **Miuix 0.9.5**（HyperOS 风格组件库）实现，包含 OS4 液态玻璃材质、悬浮玻璃底栏与玻璃对话框；网络与业务逻辑沿用上游的 Java 实现并做了针对性修复，同时加入检查更新与开发者脚本等实用工具。
 
 应用包名为 `com.sdust.erke.miuix`，可与原版二课助手同时安装。
-
-## 3.0 预览版（COUI）
-
-`feat/coui-adaptation` 分支正在开发 3.0 版本：新增 **COUI 2.1.0（ColorOS 17 风格）**，同一个 APK 内置 Miuix 与 COUI 双界面。
-
-- 设置 → 外观与主题 → 界面风格，切换后重启生效
-- 自动模式：OPPO / realme / 一加默认 COUI，其他默认 MIUIX
-- COUI 使用 ColorOS 17 材质模糊，MIUIX 保留 OS4 液态玻璃
-- versionCode 50，同签名，可直接覆盖 2.x 安装
-
-> 3.0.0 为 **Pre-release**，COUI 组件库仍处实验阶段；日常使用建议下载 2.x 正式版。
-
-[下载 3.0.0 预览版](https://github.com/ZZJZY/sdust-secondlesson-miuix/releases/tag/v3.0.0)
 
 ## 功能
 
@@ -96,6 +83,19 @@
 - **校外首次登录重试失败**：CAS 已有登录态时，GET 登录页会直接 302 并带上 ticket；上游只从 POST 响应取 ticket，导致先登录 webVPN 再重试时必然失败。现改为先从 302 Location 或页面中提取 ticket，再回退到账号密码登录。
 - **webVPN 下活动附件无法预览/下载**：上游附件使用直连地址，校外经 webVPN 访问时无法加载。现按网瑞达规则把附件地址改写为 webVPN 路径（AES-128-CFB 编码 host），并在预览/下载时携带 webVPN Cookie 与 Referer。
 - **打卡记录时间显示为原始时间戳**：服务器返回的秒/毫秒时间戳或格式化字符串，现统一显示为 `yyyy-MM-dd HH:mm`，不再直接显示数字。
+
+## 3.0 预览版（COUI）
+
+`feat/coui-adaptation` 分支正在开发 3.0 版本：新增 **COUI 2.1.0（ColorOS 17 风格）**，同一个 APK 内置 Miuix 与 COUI 双界面。
+
+- 设置 → 外观与主题 → 界面风格，切换后重启生效
+- 自动模式：OPPO / realme / 一加默认 COUI，其他默认 MIUIX
+- COUI 使用 ColorOS 17 材质模糊，MIUIX 保留 OS4 液态玻璃
+- versionCode 50，同签名，可直接覆盖 2.x 安装
+
+> 3.0.0 为 **Pre-release**，COUI 组件库仍处实验阶段；日常使用建议下载 2.x 正式版。
+
+[下载 3.0 预览版](https://github.com/ZZJZY/sdust-secondlesson-miuix/releases/tag/v3.0.0)
 
 ## 下载
 

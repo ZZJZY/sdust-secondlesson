@@ -69,6 +69,15 @@ dependencies {
     implementation 'top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc02'
     implementation 'top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc02'
     implementation 'top.yukonga.miuix.kmp:miuix-glass-icons-android:0.9.5-rc02'
+    implementation 'io.github.suqi8.coui.kmp:coui-ui-android:2.1.0'
+    implementation 'io.github.suqi8.coui.kmp:coui-icons-android:2.1.0'
+    implementation 'io.github.suqi8.coui.kmp:coui-blur-android:2.1.0'
     implementation 'com.google.zxing:core:3.5.3'
     implementation 'org.mozilla:rhino:1.7.15.1'
+}
+
+// COUI 2.1.0 按 materialkolor 5.0.0 编译；Miuix 会把它顶到 6.0.0，包名从 scheme 变为 dynamiccolor。
+configurations.all {
+    resolutionStrategy.force 'com.materialkolor:material-color-utilities:5.0.0'
+    resolutionStrategy.force 'com.materialkolor:material-color-utilities-android:5.0.0'
 }

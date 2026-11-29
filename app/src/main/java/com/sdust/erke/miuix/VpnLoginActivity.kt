@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 内置 webVPN 登录：WebView 完成统一认证，成功后保存 webVPN Cookie 供原生网络层使用。
  *
  * 普通模式显示登录页；静默模式（EXTRA_SILENT）用已保存账号密码自动登录，
- * 30 秒内未完成则返回 RESULT_CANCELED，由调用方兜底。
+ * 10 秒内未完成则返回 RESULT_CANCELED，由调用方兜底。
  */
 class VpnLoginActivity : BaseActivity() {
     companion object {
@@ -79,7 +79,7 @@ class VpnLoginActivity : BaseActivity() {
     }
 
     private val statusState = androidx.compose.runtime.mutableStateOf(
-        "无需操作，几秒后自动完成"
+        "10 秒内未完成会自动返回，可手动登录 webVPN"
     )
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -125,13 +125,14 @@ class VpnLoginActivity : BaseActivity() {
 
         if (silent) {
             LaunchedEffect(Unit) {
-                delay(30000)
+                delay(10_000)
                 if (!done) {
                     done = true
+                    AppLog.i("VpnLogin.silent timeout, return to manual login")
                     Toast.makeText(
                         this@VpnLoginActivity,
-                        "webVPN 自动续期未完成，请手动登录",
-                        Toast.LENGTH_SHORT,
+                        "webVPN 自动续期超时，请手动登录",
+                        Toast.LENGTH_LONG,
                     ).show()
                     setResult(RESULT_CANCELED)
                     finish()
